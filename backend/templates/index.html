@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luman AI — Precision Diagnostics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="landing.css" />
+</head>
+<body>
+
+  <header class="header">
+    <a href="/" class="header__logo gs-reveal">
+      <div class="header__logo-icon-wrap">
+        <svg class="header__logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#C82333"/>
+          <path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="header__logo-text">Luman <span class="header__logo-highlight">AI</span></span>
+    </a>
+
+    <div class="header__auth gs-reveal">
+      <div class="love">
+        <input id="switch" type="checkbox">
+        <label class="love-heart" for="switch" aria-label="Toggle Dark Mode">
+          <div class="round"></div>
+        </label>
+      </div>
+      <div class="auth-capsule">
+        <a href="/auth" class="auth-capsule__link">Log In</a>
+        <a href="/auth?action=signup" class="btn btn--primary auth-capsule__btn">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero-container">
+      <div class="hero__content" id="hero-text">
+        <h1 class="hero__title">
+          <div class="line-wrap"><span class="gs-text">Precision AI tumor detection,</span></div>
+          <div class="line-wrap"><span class="gs-text accent-text">engineered for the</span></div>
+          <div class="line-wrap"><span class="gs-text">modern radiologist.</span></div>
+        </h1>
+      </div>
+      <div class="hero__graphic" id="hero-graphic" style="background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200');">
+        <div class="hero__graphic-overlay"></div>
+      </div>
+    </section>
+
+    <section class="how-it-works" id="how-it-works">
+      <div class="hiw__header gs-hiw-header">
+        <h2 class="hiw__title">How It Works</h2>
+        <p class="hiw__subtitle">Get professional AI medical scan analysis in 4 simple steps</p>
+      </div>
+      <div class="hiw__grid">
+        <div class="hiw__step gs-step">
+          <div class="hiw__number">1</div>
+          <h3 class="hiw__step-title">Choose Your AI Model</h3>
+          <p class="hiw__step-desc">Select from Brain Tumor, Lung Tumor, or Fracture Detection based on your scan type</p>
+        </div>
+        <div class="hiw__step gs-step">
+          <div class="hiw__number">2</div>
+          <h3 class="hiw__step-title">Upload Your Scan</h3>
+          <p class="hiw__step-desc">Upload your MRI or X-Ray image in DICOM, PNG, or JPEG format — max 5MB</p>
+        </div>
+        <div class="hiw__step gs-step">
+          <div class="hiw__number">3</div>
+          <h3 class="hiw__step-title">Get AI Analysis</h3>
+          <p class="hiw__step-desc">Our neural network analyzes your scan using medical-grade computer vision</p>
+        </div>
+        <div class="hiw__step gs-step">
+          <div class="hiw__number">4</div>
+          <h3 class="hiw__step-title">Review Results</h3>
+          <p class="hiw__step-desc">View annotated results with confidence scores and ask our AI chatbot any questions</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="features__header gs-feat-header">
+        <h2 class="features__title">Why Choose Our Platform</h2>
+        <p class="features__subtitle">Advanced AI technology made accessible for healthcare professionals</p>
+      </div>
+      <div class="features__grid">
+        <div class="feature-card gs-feat-card">
+          <div class="feature-card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>
+          </div>
+          <h3 class="feature-card__title">3 Specialized AI Models</h3>
+          <p class="feature-card__desc">Brain Tumor, Lung Tumor, and Fracture Detection — each trained specifically for its domain</p>
+        </div>
+        <div class="feature-card gs-feat-card">
+          <div class="feature-card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <h3 class="feature-card__title">Instant Analysis Results</h3>
+          <p class="feature-card__desc">Get comprehensive scan analysis within seconds using state-of-the-art computer vision</p>
+        </div>
+        <div class="feature-card gs-feat-card">
+          <div class="feature-card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3 class="feature-card__title">AI Medical Chatbot</h3>
+          <p class="feature-card__desc">Ask questions about your scan results with our context-aware AI assistant</p>
+        </div>
+        <div class="feature-card gs-feat-card">
+          <div class="feature-card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <h3 class="feature-card__title">Multiple Format Support</h3>
+          <p class="feature-card__desc">Compatible with DICOM, PNG, and JPEG formats for seamless medical imaging workflow</p>
+        </div>
+        <div class="feature-card gs-feat-card">
+          <div class="feature-card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </div>
+          <h3 class="feature-card__title">Clinical Dashboard</h3>
+          <p class="feature-card__desc">Track patient scans, model performance metrics, and diagnostic history in one place</p>
+        </div>
+        <div class="feature-card gs-feat-card">
+          <div class="feature-card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3 class="feature-card__title">Privacy First</h3>
+          <p class="feature-card__desc">Your scans are processed securely. Row-level security ensures only you access your data</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "{{ supabase_url|e }}";
+    const SUPABASE_ANON_KEY = "{{ supabase_anon_key|e }}";
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

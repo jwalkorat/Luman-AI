@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Scanner — Luman AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="landing.css" />
+  <link rel="stylesheet" href="dashboard.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- jsPDF Library for PDF Report Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    /* ── SCANNER PAGE ──────────────────────────────────────── */
+    .scanner-wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 5% 80px;
+    }
+
+    .scanner-page-heading {
+      margin-bottom: 28px;
+    }
+
+    .scanner-page-heading h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .scanner-page-heading p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 300;
+    }
+
+    /* Notice banner */
+    .notice-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(59, 130, 246, 0.06);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 24px;
+    }
+
+    .notice-banner svg {
+      color: #3B82F6;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .notice-banner p {
+      font-size: 0.85rem;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .notice-banner p strong {
+      color: #3B82F6;
+      font-weight: 600;
+    }
+
+    /* Scanner card */
+    .scanner-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 28px;
+      margin-bottom: 20px;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .scanner-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .scanner-card-header svg {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .scanner-card-header h2 {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .scanner-card-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    /* Model selection */
+    .model-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .model-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-card);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--bg);
+    }
+
+    .model-option:hover {
+      border-color: var(--accent);
+      background: rgba(200, 35, 51, 0.02);
+    }
+
+    .model-option.selected {
+      border-color: var(--accent);
+      background: rgba(200, 35, 51, 0.04);
+    }
+
+    body.dark-theme .model-option {
+      border-color: #3A3A3A;
+    }
+
+    body.dark-theme .model-option:hover,
+    body.dark-theme .model-option.selected {
+      border-color: var(--accent);
+      background: rgba(200, 35, 51, 0.06);
+    }
+
+    .model-radio {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--border-card);
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s;
+    }
+
+    .model-option.selected .model-radio {
+      border-color: var(--accent);
+    }
+
+    .model-radio-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0;
+      transform: scale(0);
+      transition: all 0.2s;
+    }
+
+    .model-option.selected .model-radio-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .model-info {
+      flex: 1;
+    }
+
+    .model-name {
+      font-family: var(--font-heading);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .model-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .model-icon {
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Upload + Patient grid */
+    .upload-patient-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .upload-patient-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Drop zone */
+    .upload-area {
+      border: 2px dashed var(--border-card);
+      border-radius: 14px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      background: var(--bg);
+    }
+
+    .upload-area:hover,
+    .upload-area.drag-over {
+      border-color: var(--accent);
+      background: rgba(200, 35, 51, 0.02);
+    }
+
+    .upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .upload-title {
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    .upload-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    /* File preview */
+    .file-preview {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .file-preview.show {
+      display: flex;
+    }
+
+    .file-preview-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .file-preview-name {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .file-preview-size {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .file-remove-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 3px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      transition: color 0.2s;
+    }
+
+    .file-remove-btn:hover {
+      color: var(--accent);
+    }
+
+    /* Analyze button */
+    .analyze-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      font-family: var(--font-body);
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: all 0.25s;
+      box-shadow: 0 4px 14px rgba(200, 35, 51, 0.25);
+    }
+
+    .analyze-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(200, 35, 51, 0.35);
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Patient form fields */
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 13px;
+    }
+
+    .form-field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .form-input {
+      background: var(--bg);
+      border: 1.5px solid var(--border-card);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.88rem;
+      color: var(--text);
+      font-family: var(--font-body);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-input:hover {
+      border-color: #9CA3AF;
+    }
+
+    body.dark-theme .form-input:hover {
+      border-color: #555;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(200, 35, 51, 0.1);
+    }
+
+    .form-input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.65;
+    }
+
+    select.form-input {
+      cursor: pointer;
+    }
+
+    /* Selected model summary */
+    .selected-model-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+    }
+
+    .selected-model-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    .selected-model-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .model-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      flex-shrink: 0;
+    }
+
+    .selected-model-name {
+      font-family: var(--font-heading);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .selected-model-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ── LOADING SECTION ───────────────────────────────────── */
+    #loadingSection {
+      display: none;
+    }
+
+    .loading-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 60px 40px;
+      text-align: center;
+    }
+
+    .loading-logo-wrap {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 24px;
+      animation: logoPulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes logoPulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.12);
+        opacity: 0.7;
+      }
+    }
+
+    .loading-title {
+      font-family: var(--font-heading);
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .loading-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .loading-timer {
+      font-family: var(--font-heading);
+      font-size: 2rem;
+      font-weight: 600;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .loading-model-badge {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 5px 14px;
+      background: rgba(200, 35, 51, 0.08);
+      border: 1px solid rgba(200, 35, 51, 0.15);
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* ── RESULTS SECTION ───────────────────────────────────── */
+    #resultsSection {
+      display: none;
+    }
+
+    .results-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .results-title {
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .results-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      font-family: var(--font-body);
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      border: none;
+    }
+
+    .btn-sm-outline {
+      background: transparent;
+      border: 1px solid var(--border-card);
+      color: var(--text);
+    }
+
+    .btn-sm-outline:hover {
+      border-color: #9CA3AF;
+      background: var(--bg);
+    }
+
+    .btn-sm-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-sm-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-sm-warning {
+      background: transparent;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #F59E0B;
+    }
+
+    .btn-sm-warning:hover {
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .btn-sm-warning.reported {
+      border-color: rgba(16, 185, 129, 0.3);
+      color: #10B981;
+    }
+
+    .btn-sm-warning.corrected {
+      border-color: rgba(107, 114, 128, 0.3);
+      color: var(--text-muted);
+    }
+
+    /* Scan images */
+    .scan-images-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 260px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .scan-images-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scan-img-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .scan-img-box {
+      background: #080808;
+      border-radius: 12px;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid var(--border-card);
+      position: relative;
+    }
+
+    .scan-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .scan-img-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .annotated-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      background: rgba(200, 35, 51, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(200, 35, 51, 0.25);
+      border-radius: 100px;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    /* Detection summary */
+    .detection-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .det-count-big {
+      font-family: var(--font-heading);
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .det-count-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .confidence-card {
+      background: rgba(200, 35, 51, 0.05);
+      border: 1px solid rgba(200, 35, 51, 0.15);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .conf-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .conf-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .conf-pct {
+      font-family: var(--font-heading);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-card);
+    }
+
+    .meta-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+    }
+
+    .meta-item span:first-child {
+      color: var(--text-muted);
+    }
+
+    .meta-item span:last-child {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* Detailed analysis */
+    .detailed-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .detailed-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .detail-box {
+      background: var(--bg);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .detail-box-title {
+      font-family: var(--font-heading);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .detail-pct-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(200, 35, 51, 0.1);
+      color: var(--accent);
+      border: 1px solid rgba(200, 35, 51, 0.2);
+      padding: 2px 9px;
+      border-radius: 100px;
+    }
+
+    .detail-row {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      line-height: 1.55;
+    }
+
+    .detail-row strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .detail-empty {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    /* Recommendation items */
+    .rec-item {
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .rec-item.info {
+      background: rgba(59, 130, 246, 0.05);
+      border: 1px solid rgba(59, 130, 246, 0.15);
+    }
+
+    .rec-item.success {
+      background: rgba(16, 185, 129, 0.05);
+      border: 1px solid rgba(16, 185, 129, 0.15);
+    }
+
+    .rec-item.warning {
+      background: rgba(245, 158, 11, 0.05);
+      border: 1px solid rgba(245, 158, 11, 0.15);
+    }
+
+    .rec-item svg {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .rec-item.info svg {
+      color: #3B82F6;
+    }
+
+    .rec-item.success svg {
+      color: #10B981;
+    }
+
+    .rec-item.warning svg {
+      color: #F59E0B;
+    }
+
+    .rec-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .rec-item.info .rec-title {
+      color: #3B82F6;
+    }
+
+    .rec-item.success .rec-title {
+      color: #10B981;
+    }
+
+    .rec-item.warning .rec-title {
+      color: #F59E0B;
+    }
+
+    .rec-desc {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Bottom action buttons */
+    .results-bottom-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .analyze-new-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 22px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 100px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: var(--font-body);
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 3px 12px rgba(200, 35, 51, 0.25);
+    }
+
+    .analyze-new-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .ask-ai-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 22px;
+      background: transparent;
+      border: 1px solid var(--border-card);
+      color: var(--text);
+      border-radius: 100px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      font-family: var(--font-body);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .ask-ai-btn:hover {
+      border-color: #9CA3AF;
+      background: var(--bg-card);
+    }
+
+    /* Report modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(0, 0, 0, 0.5);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 32px;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-title {
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .modal-body {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin-bottom: 24px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .modal-btn-cancel {
+      padding: 10px 20px;
+      background: transparent;
+      border: 1px solid var(--border-card);
+      color: var(--text);
+      border-radius: 100px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      font-family: var(--font-body);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .modal-btn-cancel:hover {
+      border-color: #9CA3AF;
+    }
+
+    .modal-btn-confirm {
+      padding: 10px 20px;
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      border-radius: 100px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: var(--font-body);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .modal-btn-confirm:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 9999;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 13px 17px;
+      max-width: 300px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .toast-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── NAVBAR ──────────────────────────────────────────── -->
+  <header class="navbar">
+    <div class="nav-left">
+      <a href="/" class="header__logo">
+        <div class="header__logo-icon-wrap">
+          <svg class="header__logo-icon" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="8" fill="#C82333" />
+            <path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white"
+              stroke-width="2.5" stroke-linecap="round" />
+            <path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <span class="header__logo-text">Luman <span class="header__logo-highlight">AI</span></span>
+      </a>
+    </div>
+    <div class="nav-right">
+      <div class="love">
+        <input id="switch" type="checkbox">
+        <label class="love-heart" for="switch" aria-label="Toggle Dark Mode">
+          <div class="round"></div>
+        </label>
+      </div>
+      <button class="nav-btn-outline" onclick="window.location.href='/dashboard'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+        </svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn-outline active">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+        <span>Upload Scan</span>
+      </button>
+      <button class="nav-btn-outline" onclick="window.location.href='/ai-chatbot'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span>AI Chatbot</span>
+      </button>
+      <button class="nav-logout" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <!-- ── MAIN ─────────────────────────────────────────────── -->
+  <main class="scanner-wrap">
+
+    <div class="scanner-page-heading">
+      <h1>AI Medical Scanner</h1>
+      <p>Upload a medical scan and let our AI detect anomalies with high precision</p>
+    </div>
+
+    <!-- Info notice -->
+    <div class="notice-banner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4M12 8h.01" />
+      </svg>
+      <p>Supports <strong>MRI and X-Ray</strong> images across all models. Accepted formats: PNG, JPEG, DICOM (.dcm) •
+        Max size: 5MB</p>
+    </div>
+
+    <!-- ── UPLOAD SECTION ─────────────────────────────────── -->
+    <div id="uploadSection">
+
+      <!-- Model Selection -->
+      <div class="scanner-card">
+        <div class="scanner-card-header">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path
+              d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z" />
+            <path
+              d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" />
+          </svg>
+          <h2>Select AI Model</h2>
+        </div>
+        <p class="scanner-card-desc">Choose the model matching your scan type. Each is trained specifically for its
+          domain.</p>
+        <div class="model-list">
+          <div class="model-option selected" data-model="brain" onclick="selectModel(this)">
+            <div class="model-radio">
+              <div class="model-radio-dot"></div>
+            </div>
+            <svg class="model-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <path
+                d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z" />
+              <path
+                d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" />
+            </svg>
+            <div class="model-info">
+              <div class="model-name">Brain Tumor Detection</div>
+              <div class="model-desc">Detects brain tumors from MRI scans using Mask R-CNN with high precision</div>
+            </div>
+          </div>
+          <div class="model-option" data-model="lungs" onclick="selectModel(this)">
+            <div class="model-radio">
+              <div class="model-radio-dot"></div>
+            </div>
+            <svg class="model-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <path d="M6 3v12c0 3.31 2.69 6 6 6h0c3.31 0 6-2.69 6-6V3" />
+              <path d="M3 9h3M18 9h3M3 15h3M18 15h3" />
+            </svg>
+            <div class="model-info">
+              <div class="model-name">Lung Tumor Detection</div>
+              <div class="model-desc">Analyzes CT and X-Ray scans for lung tumors and nodules using YOLOv8</div>
+            </div>
+          </div>
+          <div class="model-option" data-model="fracture" onclick="selectModel(this)">
+            <div class="model-radio">
+              <div class="model-radio-dot"></div>
+            </div>
+            <svg class="model-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <path d="M18 6 7 17l-5-5 11-11 5 5Z" />
+              <path d="m5 12 4 4 7-7" />
+            </svg>
+            <div class="model-info">
+              <div class="model-name">Fracture Detection</div>
+              <div class="model-desc">Detects bone fractures and dislocations from X-ray images using YOLOv8</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload + Patient grid -->
+      <div class="upload-patient-grid">
+
+        <!-- Upload card -->
+        <div class="scanner-card" style="margin-bottom:0;">
+          <div class="scanner-card-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <h2>Upload Scan</h2>
+          </div>
+          <p class="scanner-card-desc">Drag & drop or click to browse. One image at a time, max 5MB.</p>
+          <div class="upload-area" id="dropZone">
+            <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.dcm" onchange="handleFile(this.files[0])">
+            <div class="upload-icon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <p class="upload-title">Drop your scan here</p>
+            <p class="upload-sub">or click to browse files</p>
+            <p class="upload-sub" style="margin-top:6px;">PNG, JPEG, DICOM (.dcm) • Max 5MB</p>
+          </div>
+          <div class="file-preview" id="filePreview">
+            <div class="file-preview-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                style="color:var(--text-muted);flex-shrink:0;">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              <div>
+                <div class="file-preview-name" id="fileName">—</div>
+                <div class="file-preview-size" id="fileSize">—</div>
+              </div>
+            </div>
+            <button class="file-remove-btn" onclick="removeFile()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+          <button class="analyze-btn" id="analyzeBtn" onclick="startAnalysis()" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+            Upload & Analyze Scan
+          </button>
+        </div>
+
+        <!-- Patient info card -->
+        <div class="scanner-card" style="margin-bottom:0;">
+          <div class="scanner-card-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <h2>Patient Information</h2>
+          </div>
+          <p class="scanner-card-desc">Fill patient details before analysis. Linked to scan in your records.</p>
+
+          <div class="form-field">
+            <label>Patient Full Name <span style="color:var(--accent);">*</span></label>
+            <input type="text" id="patientName" class="form-input" placeholder="e.g. Rajesh Kumar" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-field">
+              <label>Age</label>
+              <input type="number" id="patientAge" class="form-input" placeholder="e.g. 45" min="0" max="120" />
+            </div>
+            <div class="form-field">
+              <label>Gender</label>
+              <select id="patientGender" class="form-input">
+                <option value="">Select</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-field">
+            <label>Notes <span
+                style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted);font-size:0.7rem;">(optional)</span></label>
+            <textarea id="patientNotes" class="form-input" rows="3"
+              placeholder="Any relevant symptoms, history, or scan context..."
+              style="resize:vertical;line-height:1.5;"></textarea>
+          </div>
+
+          <div class="selected-model-box">
+            <div class="selected-model-label">Selected Model</div>
+            <div class="selected-model-row">
+              <div class="model-status-dot"></div>
+              <div>
+                <div class="selected-model-name" id="selectedModelName">Brain Tumor Detection</div>
+                <div class="selected-model-sub" id="selectedModelSub">MRI Scan • Mask R-CNN</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /uploadSection -->
+
+    <!-- ── LOADING SECTION ─────────────────────────────────── -->
+    <div id="loadingSection">
+      <div class="loading-card">
+        <div class="loading-logo-wrap">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="32" height="32" rx="8" fill="#C82333" />
+            <path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white"
+              stroke-width="2.5" stroke-linecap="round" />
+            <path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="loading-title">AI is analyzing your scan...</div>
+        <div class="loading-sub">Please wait while our model processes the image</div>
+        <div class="loading-timer" id="timerDisplay">00:00</div>
+        <div class="loading-model-badge" id="loadingModelBadge">Brain Tumor Detection</div>
+      </div>
+    </div>
+
+    <!-- ── RESULTS SECTION ─────────────────────────────────── -->
+    <div id="resultsSection">
+
+      <!-- Analysis Results -->
+      <div class="results-card">
+        <div class="results-header">
+          <div class="results-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+            Analysis Results
+          </div>
+          <div class="results-actions">
+            <button class="btn-sm btn-sm-outline" onclick="downloadOriginal()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Original
+            </button>
+            <button class="btn-sm btn-sm-outline" onclick="downloadAnnotated()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Annotated
+            </button>
+            <button class="btn-sm btn-sm-primary" onclick="downloadPDF()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              PDF Report
+            </button>
+            <button class="btn-sm btn-sm-warning" id="reportBtn" onclick="handleReportIncorrect()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                <line x1="4" y1="22" x2="4" y2="15" />
+              </svg>
+              Report Incorrect
+            </button>
+          </div>
+        </div>
+
+        <div class="scan-images-row">
+          <div>
+            <div class="scan-img-label">Original Scan</div>
+            <div class="scan-img-box" id="originalScanBox">
+              <div class="scan-img-placeholder">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.5">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="scan-img-label">AI Annotations</div>
+            <div class="scan-img-box" id="annotatedScanBox">
+              <div class="scan-img-placeholder">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.5">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <rect x="7" y="8" width="8" height="6" rx="1" stroke="#C82333" />
+                </svg>
+              </div>
+            </div>
+            <span class="annotated-badge" id="tumorLabel">—</span>
+          </div>
+          <div class="detection-summary">
+            <div>
+              <div class="det-count-big" id="detCount">0</div>
+              <div class="det-count-label">Potential anomalies detected</div>
+            </div>
+            <div class="confidence-card">
+              <div>
+                <div class="conf-label" id="confLabel">Confidence</div>
+                <div class="conf-sub" id="confSub">—</div>
+              </div>
+              <div class="conf-pct" id="confPct">—</div>
+            </div>
+            <div class="meta-list">
+              <div class="meta-item"><span>Model</span><span id="metaModel">—</span></div>
+              <div class="meta-item"><span>Processing Time</span><span id="metaTime">—</span></div>
+              <div class="meta-item"><span>Analysis Date</span><span id="metaDate">—</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Analysis -->
+      <div class="results-card">
+        <div class="scanner-card-header" style="margin-bottom:20px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          <h2>Detailed Analysis</h2>
+        </div>
+        <div class="detailed-grid">
+          <div>
+            <div
+              style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:12px;font-family:var(--font-heading);">
+              Detection Details</div>
+            <div class="detail-box" id="detectionDetailsBox">
+              <div class="detail-empty">No results yet</div>
+            </div>
+          </div>
+          <div>
+            <div
+              style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:12px;font-family:var(--font-heading);">
+              Recommendations</div>
+            <div id="recommendationsBox">
+              <div class="rec-item info">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 16v-4M12 8h.01" />
+                </svg>
+                <div>
+                  <div class="rec-title">Further Review Required</div>
+                  <div class="rec-desc">Detected anomalies require professional radiologist evaluation</div>
+                </div>
+              </div>
+              <div class="rec-item warning">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <div>
+                  <div class="rec-title">AI Assistance Only</div>
+                  <div class="rec-desc">This tool assists diagnosis but does not replace professional medical advice
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="results-bottom-actions">
+          <button class="analyze-new-btn" onclick="analyzeNew()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Analyze New Scan
+          </button>
+          <a class="ask-ai-btn" href="/ai-chatbot">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            Ask AI About This Result
+          </a>
+        </div>
+      </div>
+
+    </div><!-- /resultsSection -->
+  </main>
+
+  <!-- Report Incorrect Modal -->
+  <div class="modal-overlay" id="reportModal">
+    <div class="modal-box">
+      <div class="modal-title">Report Incorrect Result?</div>
+      <div class="modal-body">
+        Are you sure you want to flag this scan result as incorrect? This feedback helps improve our AI model and will
+        be saved to your records.
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn-confirm" onclick="submitReport()">Yes, Report Incorrect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <div class="toast-title" id="toastTitle">—</div>
+    <div class="toast-sub" id="toastSub">—</div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    // ── SUPABASE CONFIG ───────────────────────────────────────
+    const SUPABASE_URL = "{{ supabase_url|e }}";
+    const SUPABASE_ANON_KEY = "{{ supabase_anon_key|e }}";
+    const isTemplateMode = SUPABASE_URL.includes("{" + "{");
+    let sb = null;
+    if (!isTemplateMode && SUPABASE_URL && SUPABASE_ANON_KEY) {
+      const { createClient } = window.supabase;
+      sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    // ── STATE ─────────────────────────────────────────────────
+    let selectedModel = 'brain';
+    let selectedFile = null;
+    let uploadedImageURL = null;
+    let annotatedBase64 = null;
+    let timerInterval = null;
+    let timerSeconds = 0;
+    let currentScanId = null;
+    let reportState = 'none'; // 'none' | 'reported' | 'corrected'
+
+    const modelMeta = {
+      brain: { name: 'Brain Tumor Detection', sub: 'MRI Scan • Mask R-CNN' },
+      lungs: { name: 'Lung Tumor Detection', sub: 'CT/X-Ray • YOLOv8' },
+      fracture: { name: 'Fracture Detection', sub: 'X-Ray • YOLOv8' },
+    };
+
+    // ── AUTH CHECK ────────────────────────────────────────────
+    async function authCheck() {
+      if (isTemplateMode) return;
+      if (!sb) return;
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) window.location.href = '/auth';
+    }
+    authCheck();
+
+    // ── MODEL SELECT ──────────────────────────────────────────
+    function selectModel(el) {
+      document.querySelectorAll('.model-option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedModel = el.dataset.model;
+      const m = modelMeta[selectedModel];
+      document.getElementById('selectedModelName').textContent = m.name;
+      document.getElementById('selectedModelSub').textContent = m.sub;
+    }
+
+    // ── FILE HANDLING ─────────────────────────────────────────
+    function handleFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['png', 'jpg', 'jpeg', 'dcm'].includes(ext)) {
+        showToast('Invalid file type', 'Only PNG, JPEG, and DICOM files are supported.', true);
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('File too large', 'Maximum file size is 5MB.', true);
+        return;
+      }
+      selectedFile = file;
+      uploadedImageURL = URL.createObjectURL(file);
+      document.getElementById('fileName').textContent = file.name;
+      document.getElementById('fileSize').textContent =
+        (file.size / 1024 / 1024).toFixed(2) + ' MB • ' + ext.toUpperCase();
+      document.getElementById('filePreview').classList.add('show');
+      document.getElementById('analyzeBtn').disabled = false;
+    }
+
+    function removeFile() {
+      selectedFile = null; uploadedImageURL = null;
+      document.getElementById('filePreview').classList.remove('show');
+      document.getElementById('fileInput').value = '';
+      document.getElementById('analyzeBtn').disabled = true;
+    }
+
+    // ── DRAG & DROP ───────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      const dz = document.getElementById('dropZone');
+      if (!dz) return;
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+      dz.addEventListener('dragleave', e => { if (!dz.contains(e.relatedTarget)) dz.classList.remove('drag-over'); });
+      dz.addEventListener('drop', e => {
+        e.preventDefault(); dz.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+    });
+
+    // ── TIMER ─────────────────────────────────────────────────
+    function startTimer() {
+      timerSeconds = 0;
+      timerInterval = setInterval(() => {
+        timerSeconds++;
+        const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+        const s = String(timerSeconds % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = m + ':' + s;
+      }, 1000);
+    }
+    function stopTimer() { clearInterval(timerInterval); }
+
+    // ── TOAST ─────────────────────────────────────────────────
+    function showToast(title, sub, isError = false) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastSub').textContent = sub;
+      t.style.borderLeftColor = isError ? 'var(--accent)' : '';
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    // ── START ANALYSIS ────────────────────────────────────────
+    async function startAnalysis() {
+      if (!selectedFile) return;
+      const patientName = document.getElementById('patientName').value.trim();
+      if (!patientName) {
+        showToast('Patient name required', 'Please enter patient name before analyzing.', true);
+        document.getElementById('patientName').focus();
+        return;
+      }
+
+      // Switch to loading
+      document.getElementById('uploadSection').style.display = 'none';
+      document.getElementById('loadingSection').style.display = 'block';
+      document.getElementById('loadingModelBadge').textContent = modelMeta[selectedModel].name;
+      startTimer();
+
+      // Get auth token
+      let token = localStorage.getItem('sb_access_token') || '';
+      if (sb) {
+        try {
+          const { data: { session } } = await sb.auth.getSession();
+          if (session?.access_token) token = session.access_token;
+        } catch (e) { }
+      }
+
+      // Build form data
+      const notes = document.getElementById('patientNotes').value.trim();
+      const patientAge = document.getElementById('patientAge').value.trim();
+      const patientGender = document.getElementById('patientGender').value.trim();
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+      formData.append('patient_name', patientName);
+      formData.append('model_type', selectedModel);
+      if (notes) formData.append('notes', notes);
+      if (patientAge) formData.append('patient_age', patientAge);
+      if (patientGender) formData.append('patient_gender', patientGender);
+
+      try {
+        const response = await fetch(API_BASE_URL + '/scan', {
+          method: 'POST',
+          headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+          body: formData
+        });
+
+        stopTimer();
+
+        if (!response.ok) {
+          let errMsg = 'Server error ' + response.status;
+          try { const errData = await response.json(); errMsg = errData.detail || errMsg; } catch (e) { }
+          throw new Error(errMsg);
+        }
+
+        const result = await response.json();
+
+        // Save to localStorage for chatbot
+        const patientAge = document.getElementById('patientAge').value;
+        const patientGender = document.getElementById('patientGender').value;
+        localStorage.setItem('lastScanResult', JSON.stringify({
+          model: selectedModel,
+          modelName: modelMeta[selectedModel].name,
+          result: result.result,
+          confidence: (result.avg_confidence * 100).toFixed(1),
+          detectionCount: result.detection_count,
+          areaPercent: result.area_percent,
+          processingTime: timerSeconds,
+          patientName: patientName,
+          scanId: result.scan_id || null,
+        }));
+
+        currentScanId = result.scan_id || null;
+        annotatedBase64 = result.annotated_image_base64 || null;
+
+        showResults(result);
+
+      } catch (err) {
+        stopTimer();
+        document.getElementById('loadingSection').style.display = 'none';
+        document.getElementById('uploadSection').style.display = 'block';
+        showToast('Analysis failed', err.message || 'Could not connect to AI server.', true);
+      }
+    }
+
+    // ── SHOW RESULTS ──────────────────────────────────────────
+    function showResults(result) {
+      document.getElementById('loadingSection').style.display = 'none';
+      document.getElementById('resultsSection').style.display = 'block';
+      reportState = 'none';
+
+      // Images
+      if (uploadedImageURL) {
+        document.getElementById('originalScanBox').innerHTML =
+          `<img src="${uploadedImageURL}" alt="Original scan">`;
+      }
+      if (annotatedBase64) {
+        document.getElementById('annotatedScanBox').innerHTML =
+          `<img src="data:image/png;base64,${annotatedBase64}" alt="AI annotated">`;
+      }
+
+      // Detection count
+      document.getElementById('detCount').textContent = result.detection_count;
+
+      // Confidence
+      const confVal = result.avg_confidence || 0;
+      const confPct = (confVal * 100).toFixed(1) + '%';
+      const confLabel = confVal >= 0.8 ? 'High Confidence' : confVal >= 0.5 ? 'Medium Confidence' : 'Low Confidence';
+      document.getElementById('confLabel').textContent = confLabel;
+      document.getElementById('confSub').textContent = result.result || '—';
+      document.getElementById('confPct').textContent = confPct;
+
+      // Annotated badge
+      document.getElementById('tumorLabel').textContent = (result.result || '—') + ' — ' + confPct;
+
+      // Meta
+      document.getElementById('metaModel').textContent =
+        selectedModel === 'brain' ? 'Mask R-CNN v2' : 'YOLOv8';
+      document.getElementById('metaTime').textContent = timerSeconds + 's';
+      document.getElementById('metaDate').textContent = new Date().toLocaleString();
+
+      // Detection details
+      let detailHTML = '';
+      if (result.detection_count > 0) {
+        detailHTML += `<div class="detail-pct-badge">${confPct}</div>`;
+        detailHTML += `<div class="detail-box-title">${result.result}</div>`;
+        detailHTML += `<div class="detail-row">Detections: <strong>${result.detection_count}</strong></div>`;
+        detailHTML += `<div class="detail-row">Avg Confidence: <strong>${confPct}</strong></div>`;
+        if (result.area_percent !== null && result.area_percent !== undefined) {
+          detailHTML += `<div class="detail-row">Area Coverage: <strong>${result.area_percent.toFixed(1)}%</strong></div>`;
+        }
+        if (selectedModel === 'brain') {
+          if (result.avg_iou > 0) detailHTML += `<div class="detail-row">Avg IoU: <strong>${result.avg_iou.toFixed(3)}</strong></div>`;
+          if (result.avg_dice > 0) detailHTML += `<div class="detail-row">Avg Dice Score: <strong>${result.avg_dice.toFixed(3)}</strong></div>`;
+        }
+      } else {
+        detailHTML = `<div class="detail-empty" style="color:#10B981;">✓ No anomalies detected in this scan</div>`;
+        // Update recommendations for no detection
+        document.getElementById('recommendationsBox').innerHTML = `
+          <div class="rec-item success">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <div><div class="rec-title">No Anomalies Detected</div><div class="rec-desc">Scan appears normal based on AI analysis</div></div>
+          </div>
+          <div class="rec-item info">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <div><div class="rec-title">Professional Review Recommended</div><div class="rec-desc">Always confirm results with a qualified radiologist</div></div>
+          </div>
+        `;
+      }
+      document.getElementById('detectionDetailsBox').innerHTML = detailHTML;
+
+      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ── ANALYZE NEW ───────────────────────────────────────────
+    function analyzeNew() {
+      removeFile();
+      document.getElementById('uploadSection').style.display = 'block';
+      document.getElementById('loadingSection').style.display = 'none';
+      document.getElementById('resultsSection').style.display = 'none';
+      currentScanId = null; annotatedBase64 = null; reportState = 'none';
+      const btn = document.getElementById('reportBtn');
+      btn.className = 'btn-sm btn-sm-warning';
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> Report Incorrect`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Patient details kept intentionally
+    }
+
+    // ── REPORT INCORRECT ──────────────────────────────────────
+    function handleReportIncorrect() {
+      if (reportState === 'none' || reportState === 'corrected') {
+        // If it's the first time, or they previously marked it correct and want to change it back to incorrect
+        document.getElementById('reportModal').classList.add('show');
+      } else if (reportState === 'reported') {
+        // If it's already reported incorrect, let them change it to correct
+        if (confirm('Do you want to mark this result as correct instead?')) {
+          markAsCorrect();
+        }
+      }
+    }
+    function closeModal() {
+      document.getElementById('reportModal').classList.remove('show');
+    }
+    async function submitReport() {
+      closeModal();
+      if (!currentScanId) {
+        showToast('Report submitted', 'Thank you for your feedback!');
+        reportState = 'reported';
+        updateReportBtn();
+        return;
+      }
+      try {
+        if (sb) {
+          if (reportState === 'corrected') {
+            // It was already in DB, just update it back to incorrect
+            await sb.from('feedback').update({ status: 'incorrect' }).eq('scan_id', currentScanId);
+          } else {
+            // First time
+            await sb.from('feedback').insert({
+              scan_id: currentScanId,
+              status: 'incorrect',
+              comment: 'Doctor marked result as incorrect'
+            });
+          }
+        }
+      } catch (e) { console.warn('Feedback save failed:', e); }
+      reportState = 'reported';
+      updateReportBtn();
+      showToast('Report submitted', 'Thank you. This helps improve our AI model.');
+    }
+    async function markAsCorrect() {
+      try {
+        if (sb && currentScanId) {
+          await sb.from('feedback').update({ status: 'correct' })
+            .eq('scan_id', currentScanId);
+        }
+      } catch (e) { }
+      reportState = 'corrected';
+      updateReportBtn();
+      showToast('Updated', 'Result marked as correct. Thank you!');
+    }
+    function updateReportBtn() {
+      const btn = document.getElementById('reportBtn');
+      if (reportState === 'reported') {
+        btn.className = 'btn-sm btn-sm-warning reported';
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Reported Incorrect`;
+      } else if (reportState === 'corrected') {
+        btn.className = 'btn-sm btn-sm-warning corrected';
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg> Marked Correct`;
+      }
+    }
+
+    // ── DOWNLOAD ACTIONS ──────────────────────────────────────
+    function downloadOriginal() {
+      if (!uploadedImageURL) { showToast('No image', 'No scan image available.', true); return; }
+      const a = document.createElement('a');
+      a.href = uploadedImageURL;
+      a.download = 'original_scan.' + (selectedFile?.name.split('.').pop() || 'png');
+      a.click();
+    }
+    function downloadAnnotated() {
+      if (!annotatedBase64) { showToast('Coming soon', 'Annotated image download coming soon.'); return; }
+      const a = document.createElement('a');
+      a.href = 'data:image/png;base64,' + annotatedBase64;
+      a.download = 'annotated_scan.png';
+      a.click();
+    }
+    async function downloadPDF() {
+      // 1. Gather all dynamic data from the page
+      const pName = document.getElementById('patientName').value.trim() || 'Not specified';
+      const pAge = document.getElementById('patientAge').value.trim() || 'Not specified';
+      const pGender = document.getElementById('patientGender').value.trim() || 'Not specified';
+      const pNotes = document.getElementById('patientNotes').value.trim() || 'None provided by referring staff';
+      
+      const modelUsed = modelMeta[selectedModel].name || 'Unknown';
+      const modelSub = modelMeta[selectedModel].sub || 'Unknown';
+      const confText = document.getElementById('confPct').textContent || '0%';
+      const detCount = parseInt(document.getElementById('detCount').textContent) || 0;
+      
+      const refId = currentScanId || 'Unsaved_Local_Scan';
+      const dateStr = new Date().toLocaleString();
+      
+      const fileFmt = selectedFile ? selectedFile.name.split('.').pop().toUpperCase() : 'Unknown';
+      const fileSz = document.getElementById('fileSize').textContent || 'Unknown';
+      const resultName = document.getElementById('tumorLabel').textContent.split('—')[0].trim() || 'Unknown';
+
+      // Completely Native jsPDF Rendering (No HTML conversion breaking)
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
+        
+        // Colors
+        const crimson = [200, 35, 51];
+        const green = [16, 185, 129];
+        const dark = [17, 17, 17];
+        const gray = [100, 100, 100];
+        const light = [245, 245, 245];
+
+        // Helper
+        function writeText(t, x, y, size, rgb, weight="normal") {
+            doc.setFont("helvetica", weight);
+            doc.setFontSize(size);
+            doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+            doc.text(t, x, y);
+        }
+
+        // --- PAGE 1 ---
+        writeText("Luman AI", 40, 60, 26, dark, "bold");
+        writeText("NeuroByte Flux • Diagnostic Platform", 40, 75, 9, gray);
+        writeText("CLINICAL ANALYSIS REPORT", 380, 60, 12, dark, "bold");
+        writeText("Ref: " + (currentScanId || 'Unsaved_Local_Scan'), 380, 75, 9, gray);
+
+        doc.setDrawColor(crimson[0], crimson[1], crimson[2]);
+        doc.setLineWidth(2);
+        doc.line(40, 90, 555, 90);
+
+        // Box 1: Demographics
+        const pName = document.getElementById('patientName').value.trim() || 'Not specified';
+        const pAge = document.getElementById('patientAge').value.trim() || 'Not specified';
+        const pGender = document.getElementById('patientGender').value.trim() || 'Not specified';
+        const pNotes = document.getElementById('patientNotes').value.trim() || 'None provided';
+        
+        doc.setFillColor(light[0], light[1], light[2]);
+        doc.roundedRect(40, 110, 245, 100, 5, 5, 'F');
+        writeText("PATIENT DEMOGRAPHICS", 50, 130, 8, crimson, "bold");
+        writeText("Name: " + pName, 50, 150, 10, dark);
+        writeText("Age / Gender: " + pAge + "y / " + pGender, 50, 170, 10, dark);
+        writeText("Physician: Dr. Attending (Auto)", 50, 190, 10, dark);
+        
+        // Box 2: Meta
+        const modelUsed = modelMeta[selectedModel].name || 'Unknown';
+        const fileSz = document.getElementById('fileSize').textContent || 'Unknown';
+        const dateStr = new Date().toLocaleString();
+        
+        doc.setFillColor(light[0], light[1], light[2]);
+        doc.roundedRect(310, 110, 245, 100, 5, 5, 'F');
+        writeText("SCAN METADATA", 320, 130, 8, crimson, "bold");
+        writeText("Date: " + dateStr, 320, 150, 10, dark);
+        writeText("Model: " + modelUsed, 320, 170, 10, dark);
+        writeText("File Size: " + fileSz, 320, 190, 10, dark);
+
+        // Banner
+        const detCount = parseInt(document.getElementById('detCount').textContent) || 0;
+        const confText = document.getElementById('confPct').textContent || '0%';
+        const resultName = document.getElementById('tumorLabel').textContent.split('—')[0].trim() || 'Unknown';
+        const isDet = detCount > 0;
+        const bColor = isDet ? [255, 240, 243] : [240, 255, 245];
+        const tColor = isDet ? crimson : green;
+        
+        doc.setFillColor(bColor[0], bColor[1], bColor[2]);
+        doc.roundedRect(40, 235, 515, 75, 5, 5, 'F');
+        writeText("PRIMARY DIAGNOSIS", 60, 260, 9, gray, "bold");
+        writeText(isDet ? `${detCount} Region(s) Flagged: ${resultName}` : "No Abnormalities Flagged", 60, 285, 18, tColor, "bold");
+        
+        writeText("CONFIDENCE", 440, 260, 9, gray, "bold");
+        writeText(confText, 440, 285, 22, tColor, "bold");
+
+        // IMAGES (Resolved safely via base64 loading to guarantee rendering)
+        writeText("RADIOLOGICAL IMAGING RENDERS", 40, 345, 9, dark, "bold");
+        
+        // 1. Original Image Loading via FileReader
+        if (selectedFile) {
+            let origB64 = await new Promise((res) => {
+               const r = new FileReader(); r.onload = (e) => res(e.target.result); r.readAsDataURL(selectedFile);
+            });
+            doc.addImage(origB64, 'JPEG', 40, 360, 245, 180);
+            writeText("Original Base Scan", 120, 555, 9, gray);
+        }
+
+        // 2. Annotated Image Loading
+        if (annotatedBase64) {
+            let annB64 = "data:image/png;base64," + annotatedBase64;
+            doc.addImage(annB64, 'PNG', 310, 360, 245, 180);
+            writeText("AI Overlaid Bounding Boxes", 370, 555, 9, crimson, "bold");
+        }
+
+        // Deep Metrics
+        writeText("COMPUTED MORPHOLOGICAL DATA", 40, 590, 9, dark, "bold");
+        let yM = 615;
+        const DOMrows = document.querySelectorAll('.detail-row');
+        if(DOMrows.length > 0) {
+            DOMrows.forEach(r => {
+               let parts = r.textContent.split(':');
+               if(parts.length > 1) {
+                 writeText(parts[0], 40, yM, 10, gray);
+                 writeText(parts.slice(1).join(':').trim(), 200, yM, 10, dark, "bold");
+                 yM += 20;
+               }
+            });
+        }
+
+        // Notice
+        writeText("REGULATORY NOTICE", 310, 590, 9, crimson, "bold");
+        const lines = doc.splitTextToSize("This automated diagnostic report is generated by a deep neural network algorithm. It is strictly for supplementary observational purposes and does not constitute a legally binding medical diagnosis. Clinical validation by a board-certified radiologist is mandatory prior to therapeutic decisions. Artifacts in scanning may cause false positive detections.", 245);
+        doc.setTextColor(gray[0], gray[1], gray[2]);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.text(lines, 310, 610);
+        
+        writeText("Luman AI Diagnostic Systems (v2.4.1)  •  Page 1 of 2", 200, 800, 8, gray);
+
+        // --- PAGE 2 ---
+        doc.addPage();
+        writeText("Clinical Guidelines & Disclaimers", 40, 60, 18, dark, "bold");
+        doc.setDrawColor(crimson[0], crimson[1], crimson[2]);
+        doc.setLineWidth(2);
+        doc.line(40, 75, 555, 75);
+
+        writeText("IMPORTANT DISCLAIMERS", 40, 110, 10, crimson, "bold");
+        const discs = [
+            "1. This analysis is strictly for educational and research purposes only.",
+            "2. Results should NOT be used directly for clinical diagnosis or treatment.",
+            "3. Always consult with qualified medical professionals.",
+            "4. The AI models have mathematical limitations and may produce false positives.",
+            "5. Negative results do not categorically guarantee the absence of abnormalities.",
+            "6. Does not replace professional interpretation by a certified radiologist."
+        ];
+        let yD = 135;
+        doc.setFontSize(10);
+        doc.setTextColor(dark[0], dark[1], dark[2]);
+        discs.forEach(d => { doc.text(d, 40, yD); yD += 22; });
+
+        writeText("RECOMMENDED NEXT STEPS", 40, yD + 30, 10, crimson, "bold");
+        const nextSteps = [
+            "• Consult directly with specialist for professional evaluation of findings.",
+            "• Request multidimensional imaging studies if physically recommended.",
+            "• Discuss this report directly with your primary care physician.",
+            "• Keep a rigorous chronological record of any physical symptoms.",
+            "• Consider seeking a formal second opinion for complex findings."
+        ];
+        let yS = yD + 55;
+        nextSteps.forEach(s => { doc.text(s, 40, yS); yS += 22; });
+
+        writeText("Luman AI Diagnostic Systems (v2.4.1)  •  Page 2 of 2", 200, 800, 8, gray);
+
+        // Export Payload
+        doc.save((pName !== 'Not specified' ? pName.replace(/ /g, '_') : 'Patient') + '_Diagnostics.pdf');
+        showToast('Success', 'Flawless native report generated.', false);
+        
+      } catch (err) {
+          console.error(err);
+          showToast('Error', 'Failed to compile native PDF.', true);
+      }
+    }
+  </script>
+</body>
+
+</html>

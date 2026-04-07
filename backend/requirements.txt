@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+supabase
+pydantic
+jinja2
+python-multipart
+python-dotenv
+torch
+torchvision
+opencv-python
+numpy
+Pillow
+ultralytics

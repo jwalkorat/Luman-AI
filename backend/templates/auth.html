@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Luman AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="landing.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    /* Auth page header — sticky simple, not absolute */
+    .auth-header {
+      position: sticky; top: 0; z-index: 100;
+      padding: 0 5%; height: 70px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg); border-bottom: 1px solid var(--border-card);
+      transition: background var(--transition), border-color var(--transition);
+    }
+    /* Smooth form transition */
+    .auth-card { transition: all 0.25s ease; }
+    .auth-card.hidden { display: none; }
+
+    /* Submit button */
+    .auth-submit {
+      width: 100%; margin-top: 8px;
+      padding: 13px; font-size: 0.95rem; font-weight: 600;
+      font-family: var(--font-body);
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 12px; cursor: pointer;
+      transition: background var(--transition), transform 0.15s;
+      box-shadow: 0 4px 14px rgba(200,35,51,0.25);
+    }
+    .auth-submit:hover:not(:disabled) {
+      background: var(--accent-hover); transform: translateY(-1px);
+    }
+    .auth-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* Two-column grid for signup fields */
+    .auth-field-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    @media (max-width: 480px) { .auth-field-row { grid-template-columns: 1fr; } }
+
+    /* Divider */
+    .auth-divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0; color: var(--text-muted); font-size: 0.78rem;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border-card);
+    }
+
+    /* Page title area */
+    .auth-page-brand {
+      text-align: center; margin-bottom: 28px;
+    }
+    .auth-page-brand .logo-wrap {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; margin-bottom: 8px; text-decoration: none;
+    }
+    .auth-page-brand .logo-text {
+      font-family: var(--font-heading); font-size: 1.4rem;
+      font-weight: 600; color: var(--text); letter-spacing: -0.02em;
+    }
+    .auth-page-brand .logo-highlight { color: var(--accent); }
+    .auth-page-brand p {
+      font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="auth-header">
+    <a href="/" class="header__logo">
+      <div class="header__logo-icon-wrap">
+        <svg class="header__logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#C82333"/>
+          <path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="header__logo-text">Luman <span class="header__logo-highlight">AI</span></span>
+    </a>
+    <div class="love">
+      <input id="switch" type="checkbox">
+      <label class="love-heart" for="switch" aria-label="Toggle Dark Mode">
+        <div class="round"></div>
+      </label>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+
+    <!-- LOGIN CARD -->
+    <div class="auth-card" id="loginCard">
+      <div class="auth-page-brand">
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="auth-subtitle">Sign in to your Luman AI account</p>
+      </div>
+
+      <form id="loginForm" autocomplete="on">
+        <div class="auth-field">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" class="auth-input"
+            required placeholder="name@hospital.com" autocomplete="email" />
+        </div>
+        <div class="auth-field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="auth-input"
+            required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="auth-submit" id="loginBtn">Sign In</button>
+      </form>
+
+      <div id="loginMsg" class="auth-msg"></div>
+
+      <div class="auth-toggle">
+        Don't have an account?
+        <a id="goToSignup">Create one</a>
+      </div>
+    </div>
+
+    <!-- SIGNUP CARD -->
+    <div class="auth-card hidden" id="signupCard">
+      <div class="auth-page-brand">
+        <h1 class="auth-title">Create account</h1>
+        <p class="auth-subtitle">Join Luman AI — it's free</p>
+      </div>
+
+      <form id="signupForm" autocomplete="on">
+        <div class="auth-field-row">
+          <div class="auth-field">
+            <label for="signupName">Full Name <span style="color:var(--accent);">*</span></label>
+            <input type="text" id="signupName" class="auth-input"
+              required placeholder="Dr. Jane Doe" autocomplete="name" />
+          </div>
+          <div class="auth-field">
+            <label for="signupHospital">Hospital Name</label>
+            <input type="text" id="signupHospital" class="auth-input"
+              placeholder="General Hospital" autocomplete="organization" />
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="signupPhone">Hospital Phone</label>
+          <input type="tel" id="signupPhone" class="auth-input"
+            placeholder="+91 XXXXX XXXXX" autocomplete="tel" />
+        </div>
+        <div class="auth-field">
+          <label for="signupEmail">Email <span style="color:var(--accent);">*</span></label>
+          <input type="email" id="signupEmail" class="auth-input"
+            required placeholder="name@hospital.com" autocomplete="email" />
+        </div>
+        <div class="auth-field">
+          <label for="signupPassword">Password <span style="color:var(--accent);">*</span></label>
+          <input type="password" id="signupPassword" class="auth-input"
+            required placeholder="Min. 6 characters" minlength="6"
+            autocomplete="new-password" />
+        </div>
+        <button type="submit" class="auth-submit" id="signupBtn">Create Account</button>
+      </form>
+
+      <div id="signupMsg" class="auth-msg"></div>
+
+      <div class="auth-toggle">
+        Already have an account?
+        <a id="goToLogin">Sign in</a>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    // ── SUPABASE CONFIG (injected by FastAPI Jinja2) ──────────
+    const SUPABASE_URL = "{{ supabase_url|e }}";
+    const SUPABASE_ANON_KEY = "{{ supabase_anon_key|e }}";
+    const isTemplateMode = SUPABASE_URL.includes("{" + "{");
+
+    let sb = null;
+    if (!isTemplateMode && SUPABASE_URL && SUPABASE_ANON_KEY) {
+      const { createClient } = window.supabase;
+      sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    // ── TOGGLE BETWEEN LOGIN / SIGNUP ─────────────────────────
+    const loginCard  = document.getElementById('loginCard');
+    const signupCard = document.getElementById('signupCard');
+
+    function showLogin() {
+      loginCard.classList.remove('hidden');
+      signupCard.classList.add('hidden');
+      document.title = 'Login — Luman AI';
+      window.history.replaceState(null, '', '?action=login');
+      clearMsgs();
+    }
+    function showSignup() {
+      signupCard.classList.remove('hidden');
+      loginCard.classList.add('hidden');
+      document.title = 'Create Account — Luman AI';
+      window.history.replaceState(null, '', '?action=signup');
+      clearMsgs();
+    }
+
+    document.getElementById('goToSignup').addEventListener('click', showSignup);
+    document.getElementById('goToLogin').addEventListener('click', showLogin);
+
+    // Check URL on load
+    const urlAction = new URLSearchParams(window.location.search).get('action');
+    if (urlAction === 'signup') showSignup();
+
+    // ── MESSAGE HELPERS ───────────────────────────────────────
+    function showMsg(id, text, type) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = `auth-msg ${type}`;
+      el.style.display = 'block';
+    }
+    function clearMsgs() {
+      ['loginMsg', 'signupMsg'].forEach(id => {
+        const el = document.getElementById(id);
+        el.style.display = 'none'; el.textContent = '';
+      });
+    }
+
+    // ── SAVE TOKEN HELPER ─────────────────────────────────────
+    function saveSession(session, user) {
+      if (session?.access_token) {
+        localStorage.setItem('sb_access_token', session.access_token);
+      }
+      if (user) {
+        localStorage.setItem('sb_user', JSON.stringify({ id: user.id, email: user.email }));
+      }
+    }
+
+    // ── UPSERT DOCTOR PROFILE ─────────────────────────────────
+    async function upsertDoctor(user, fields) {
+      if (!sb) return;
+      const meta = user.user_metadata || {};
+      await sb.from('doctors').upsert({
+        id:       user.id,
+        name:     fields?.name     || meta.full_name || user.email.split('@')[0],
+        hospital: fields?.hospital || meta.hospital  || '—',
+        phone:    fields?.phone    || meta.phone     || '—',
+      });
+    }
+
+    // ── LOGIN ─────────────────────────────────────────────────
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      btn.textContent = 'Signing in...'; btn.disabled = true;
+      clearMsgs();
+
+      const email    = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        if (isTemplateMode) {
+          showMsg('loginMsg', 'Template mode — redirecting to dashboard...', 'success');
+          setTimeout(() => window.location.href = '/dashboard', 700);
+          return;
+        }
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        saveSession(data.session, data.user);
+        await upsertDoctor(data.user);
+        showMsg('loginMsg', 'Login successful! Redirecting...', 'success');
+        setTimeout(() => window.location.href = '/dashboard', 600);
+      } catch (err) {
+        showMsg('loginMsg', err.message || 'Login failed. Please try again.', 'error');
+        btn.textContent = 'Sign In'; btn.disabled = false;
+      }
+    });
+
+    // ── SIGNUP ────────────────────────────────────────────────
+    document.getElementById('signupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('signupBtn');
+      btn.textContent = 'Creating account...'; btn.disabled = true;
+      clearMsgs();
+
+      const name     = document.getElementById('signupName').value.trim();
+      const hospital = document.getElementById('signupHospital').value.trim();
+      const phone    = document.getElementById('signupPhone').value.trim();
+      const email    = document.getElementById('signupEmail').value.trim();
+      const password = document.getElementById('signupPassword').value;
+
+      if (!name) {
+        showMsg('signupMsg', 'Full name is required.', 'error');
+        btn.textContent = 'Create Account'; btn.disabled = false; return;
+      }
+      if (password.length < 6) {
+        showMsg('signupMsg', 'Password must be at least 6 characters.', 'error');
+        btn.textContent = 'Create Account'; btn.disabled = false; return;
+      }
+
+      try {
+        if (isTemplateMode) {
+          showMsg('signupMsg', 'Template mode — redirecting to dashboard...', 'success');
+          setTimeout(() => window.location.href = '/dashboard', 700);
+          return;
+        }
+        const { data, error } = await sb.auth.signUp({
+          email, password,
+          options: { data: { full_name: name, hospital, phone } }
+        });
+        if (error) throw error;
+
+        if (data.session && data.user) {
+          saveSession(data.session, data.user);
+          await upsertDoctor(data.user, { name, hospital, phone });
+          showMsg('signupMsg', 'Account created! Redirecting...', 'success');
+          setTimeout(() => window.location.href = '/dashboard', 700);
+        } else {
+          showMsg('signupMsg', 'Check your email to confirm your account, then sign in.', 'success');
+          btn.textContent = 'Create Account'; btn.disabled = false;
+        }
+      } catch (err) {
+        showMsg('signupMsg', err.message || 'Signup failed. Please try again.', 'error');
+        btn.textContent = 'Create Account'; btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

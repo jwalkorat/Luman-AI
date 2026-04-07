@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Luman AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="landing.css" />
+  <link rel="stylesheet" href="dashboard.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- ── NAVBAR ──────────────────────────────────────────── -->
+  <header class="navbar">
+    <div class="nav-left">
+      <a href="/" class="header__logo">
+        <div class="header__logo-icon-wrap">
+          <svg class="header__logo-icon" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="8" fill="#C82333"/>
+            <path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="header__logo-text">Luman <span class="header__logo-highlight">AI</span></span>
+      </a>
+    </div>
+    <div class="nav-right">
+      <div class="love">
+        <input id="switch" type="checkbox">
+        <label class="love-heart" for="switch" aria-label="Toggle Dark Mode">
+          <div class="round"></div>
+        </label>
+      </div>
+      <button class="nav-btn-outline active" onclick="window.location.href='/dashboard'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn-outline" onclick="window.location.href='/scanner'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Upload Scan</span>
+      </button>
+      <button class="nav-btn-outline" onclick="window.location.href='/ai-chatbot'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>AI Chatbot</span>
+      </button>
+      <button class="nav-logout" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <!-- ── MAIN ─────────────────────────────────────────────── -->
+  <main class="dashboard-wrap">
+
+    <!-- Doctor Profile Card -->
+    <div class="doctor-profile-card" id="doctorCard">
+      <div class="doctor-profile-left">
+        <div class="doctor-avatar" id="doctorAvatar">D</div>
+        <div>
+          <div class="doctor-name" id="doctorName">Loading...</div>
+          <div class="doctor-hospital" id="doctorHospital">—</div>
+          <div class="doctor-meta">
+            <div class="doctor-meta-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span id="doctorSince">—</span>
+            </div>
+            <div class="doctor-meta-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <span id="doctorScanCount">0 scans completed</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clinical Overview -->
+    <div class="section-block">
+      <div class="page-heading">
+        <h1>Clinical Overview</h1>
+        <p>Real-time diagnostic analytics and patient statistics</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Patients</span>
+          <span class="stat-value" id="statPatients">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Scans</span>
+          <span class="stat-value" id="statScans">—</span>
+        </div>
+        <div class="stat-card accent-card">
+          <span class="stat-label">Anomalies Detected</span>
+          <span class="stat-value" id="statDetected">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Avg. Confidence</span>
+          <span class="stat-value" id="statConfidence">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Model Performance -->
+    <div class="section-block">
+      <div class="section-heading">
+        <h2>AI Model Performance</h2>
+      </div>
+
+      <div class="model-cards-stack">
+
+        <!-- Brain Tumor -->
+        <div class="model-banner-card">
+          <div class="mbc-header">
+            <div class="mbc-title-group">
+              <div class="mbc-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>
+              </div>
+              <div>
+                <h4>Brain Tumor Detection</h4>
+                <p>Mask R-CNN — MRI Scan Analysis</p>
+              </div>
+            </div>
+            <div class="mbc-status unknown" id="statusBrain">
+              <div class="status-dot unknown"></div> Checking...
+            </div>
+          </div>
+          <div class="mbc-content">
+            <div class="mbc-specs">
+              <div class="spec-row"><span>Architecture</span><strong>Mask R-CNN / ResNet50</strong></div>
+              <div class="spec-row"><span>Dataset</span><strong>10k+ Annotated Brain Scans</strong></div>
+              <div class="spec-row"><span>Scan Type</span><strong>Brain MRI</strong></div>
+            </div>
+            <div class="mbc-metrics">
+              <div class="metric-item">
+                <span class="metric-val purple">93%</span>
+                <span class="metric-lbl">Accuracy</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val blue">91%</span>
+                <span class="metric-lbl">Precision</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fracture Detection -->
+        <div class="model-banner-card">
+          <div class="mbc-header">
+            <div class="mbc-title-group">
+              <div class="mbc-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 7 17l-5-5 11-11 5 5Z"/><path d="m5 12 4 4 7-7"/></svg>
+              </div>
+              <div>
+                <h4>Fracture Detection</h4>
+                <p>YOLOv8 — X-Ray Bone Analysis</p>
+              </div>
+            </div>
+            <div class="mbc-status unknown" id="statusFracture">
+              <div class="status-dot unknown"></div> Checking...
+            </div>
+          </div>
+          <div class="mbc-content">
+            <div class="mbc-specs">
+              <div class="spec-row"><span>Architecture</span><strong>YOLOv8</strong></div>
+              <div class="spec-row"><span>mAP@0.5</span><strong>96.16%</strong></div>
+              <div class="spec-row"><span>Scan Type</span><strong>X-Ray</strong></div>
+            </div>
+            <div class="mbc-metrics">
+              <div class="metric-item">
+                <span class="metric-val purple">95.28%</span>
+                <span class="metric-lbl">Precision</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val blue">93.97%</span>
+                <span class="metric-lbl">Recall</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lung Tumor -->
+        <div class="model-banner-card">
+          <div class="mbc-header">
+            <div class="mbc-title-group">
+              <div class="mbc-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v12c0 3.31 2.69 6 6 6h0c3.31 0 6-2.69 6-6V3"/><path d="M3 9h3M18 9h3M3 15h3M18 15h3"/></svg>
+              </div>
+              <div>
+                <h4>Lung Tumor Detection</h4>
+                <p>YOLOv8 — CT / X-Ray Lung Analysis</p>
+              </div>
+            </div>
+            <div class="mbc-status unknown" id="statusLungs">
+              <div class="status-dot unknown"></div> Checking...
+            </div>
+          </div>
+          <div class="mbc-content">
+            <div class="mbc-specs">
+              <div class="spec-row"><span>Architecture</span><strong>YOLOv8</strong></div>
+              <div class="spec-row"><span>mAP@0.5</span><strong>56.72%</strong></div>
+              <div class="spec-row"><span>Scan Type</span><strong>CT / X-Ray</strong></div>
+            </div>
+            <div class="mbc-metrics">
+              <div class="metric-item">
+                <span class="metric-val purple">86.49%</span>
+                <span class="metric-lbl">Precision</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val blue">24.71%</span>
+                <span class="metric-lbl">Recall</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const SUPABASE_URL = "{{ supabase_url|e }}";
+    const SUPABASE_ANON_KEY = "{{ supabase_anon_key|e }}";
+    const isTemplateMode = SUPABASE_URL.includes("{" + "{");
+
+    let sb = null;
+    if (!isTemplateMode && SUPABASE_URL && SUPABASE_ANON_KEY) {
+      const { createClient } = window.supabase;
+      sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    function getInitials(name) {
+      if (!name) return 'D';
+      const parts = name.trim().split(' ').filter(Boolean);
+      if (parts.length === 1) return parts[0][0].toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '—';
+      const d = new Date(dateStr);
+      return 'Member since ' + d.toLocaleString('default', { month: 'short', year: 'numeric' });
+    }
+
+    function setModelStatus(id, online) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (online === true) {
+        el.className = 'mbc-status online';
+        el.innerHTML = '<div class="status-dot online"></div> Online';
+      } else if (online === false) {
+        el.className = 'mbc-status offline';
+        el.innerHTML = '<div class="status-dot offline"></div> Offline';
+      } else {
+        el.className = 'mbc-status unknown';
+        el.innerHTML = '<div class="status-dot unknown"></div> Unknown';
+      }
+    }
+
+    async function loadDashboard() {
+      if (isTemplateMode) {
+        // Demo mode
+        document.getElementById('doctorAvatar').textContent = 'DM';
+        document.getElementById('doctorName').textContent = 'Dr. Demo Doctor';
+        document.getElementById('doctorHospital').textContent = 'Demo General Hospital';
+        document.getElementById('doctorSince').textContent = 'Member since Jan 2025';
+        document.getElementById('doctorScanCount').textContent = '24 scans completed';
+        document.getElementById('statPatients').textContent = '12';
+        document.getElementById('statScans').textContent = '24';
+        document.getElementById('statDetected').textContent = '7';
+        document.getElementById('statConfidence').textContent = '91.4%';
+        setModelStatus('statusBrain', null);
+        setModelStatus('statusFracture', null);
+        setModelStatus('statusLungs', null);
+        return;
+      }
+
+      // Auth check
+      const { data: { user }, error: authErr } = await sb.auth.getUser();
+      if (authErr || !user) { window.location.href = '/auth'; return; }
+
+      // Fetch doctor profile
+      const { data: doctor } = await sb.from('doctors').select('*').eq('id', user.id).single();
+      if (doctor) {
+        const initials = getInitials(doctor.name);
+        document.getElementById('doctorAvatar').textContent = initials;
+        document.getElementById('doctorName').textContent = 'Dr. ' + doctor.name;
+        document.getElementById('doctorHospital').textContent = doctor.hospital || '—';
+        document.getElementById('doctorSince').textContent = formatDate(doctor.created_at);
+      }
+
+      // Fetch stats
+      const [patientsRes, scansRes] = await Promise.all([
+        sb.from('patients').select('*', { count: 'exact', head: true }).eq('doctor_id', user.id),
+        sb.from('scans').select('result, confidence').eq('doctor_id', user.id)
+      ]);
+
+      const patientCount = patientsRes.count || 0;
+      const scans = scansRes.data || [];
+      const totalScans = scans.length;
+      const detected = scans.filter(s =>
+        s.result && s.result.toLowerCase().includes('detected') &&
+        !s.result.toLowerCase().startsWith('no ')
+      ).length;
+      const validScans = scans.filter(s => s.confidence > 0);
+      const avgConf = validScans.length > 0
+        ? (validScans.reduce((sum, s) => sum + s.confidence, 0) / validScans.length * 100).toFixed(1) + '%'
+        : '0.0%';
+
+      document.getElementById('doctorScanCount').textContent = totalScans + ' scans completed';
+      document.getElementById('statPatients').textContent = patientCount;
+      document.getElementById('statScans').textContent = totalScans;
+      document.getElementById('statDetected').textContent = detected;
+      document.getElementById('statConfidence').textContent = avgConf;
+
+      // Model status
+      try {
+        const res = await fetch(API_BASE_URL + '/model-status');
+        if (res.ok) {
+          const status = await res.json();
+          setModelStatus('statusBrain', status.brain_tumor);
+          setModelStatus('statusFracture', status.fracture);
+          setModelStatus('statusLungs', status.lungs);
+        } else {
+          setModelStatus('statusBrain', false);
+          setModelStatus('statusFracture', false);
+          setModelStatus('statusLungs', false);
+        }
+      } catch (e) {
+        setModelStatus('statusBrain', false);
+        setModelStatus('statusFracture', false);
+        setModelStatus('statusLungs', false);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadDashboard);
+  </script>
+</body>
+</html>

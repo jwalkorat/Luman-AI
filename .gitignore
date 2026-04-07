@@ -1,0 +1,31 @@
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Extremely Large AI Model Weights (Protects against 100MB Git limit)
+*.pt
+*.pt.zip
+frecture.pt/
+lungs.pt/
+tumor_model/
+
+# Secrets / Configs
+.env
+.env.local
+
+# Junk / Scratch Files
+*_dump*.txt
+output.png
+img1.jpg
+backend.zip
+*.h5

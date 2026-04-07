@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chatbot — Luman AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="landing.css" />
+  <link rel="stylesheet" href="dashboard.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    /* ── CHATBOT PAGE ──────────────────────────────────────── */
+    .chat-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 32px 5% 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Page heading */
+    .chat-page-heading h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+      letter-spacing: -0.02em;
+    }
+
+    .chat-page-heading p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 300;
+    }
+
+    /* Scan context banner */
+    .scan-context-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(200, 35, 51, 0.05);
+      border: 1px solid rgba(200, 35, 51, 0.15);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .scan-context-banner.show {
+      display: flex;
+    }
+
+    .scan-context-banner svg {
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .scan-context-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+
+    .scan-context-detail {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Chat card */
+    .chat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 540px;
+    }
+
+    /* Messages area */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .messages::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .messages::-webkit-scrollbar-thumb {
+      background: var(--border-card);
+      border-radius: 4px;
+    }
+
+    /* Message bubbles */
+    .msg {
+      display: flex;
+      gap: 10px;
+      animation: fadeUp 0.22s ease;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .msg.user {
+      justify-content: flex-end;
+    }
+
+    .msg.bot {
+      justify-content: flex-start;
+    }
+
+    .bot-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      align-self: flex-end;
+    }
+
+    .bot-avatar svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .bubble {
+      padding: 10px 14px;
+      font-size: 0.875rem;
+      line-height: 1.65;
+      max-width: 78%;
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .msg.user .bubble {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 18px 18px 4px 18px;
+    }
+
+    .msg.bot .bubble {
+      background: var(--bg);
+      border: 1px solid var(--border-card);
+      color: var(--text);
+      border-radius: 18px 18px 18px 4px;
+    }
+
+    /* Markdown rendering in bubbles */
+    .bubble strong {
+      font-weight: 600;
+    }
+
+    .bubble em {
+      font-style: italic;
+    }
+
+    .bubble code {
+      background: rgba(200, 35, 51, 0.1);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 0.8rem;
+      font-family: monospace;
+    }
+
+    .bubble h3 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin: 8px 0 4px;
+      color: var(--accent);
+    }
+
+    .bubble h3:first-child {
+      margin-top: 0;
+    }
+
+    .bubble ul {
+      padding-left: 16px;
+      margin: 4px 0;
+    }
+
+    .bubble li {
+      margin-bottom: 3px;
+    }
+
+    .bubble p {
+      margin-bottom: 6px;
+    }
+
+    .bubble p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Typing indicator */
+    .typing .bubble {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 14px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: bounce 1.2s infinite;
+    }
+
+    .dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes bounce {
+
+      0%,
+      80%,
+      100% {
+        transform: translateY(0);
+      }
+
+      40% {
+        transform: translateY(-5px);
+      }
+    }
+
+    /* Quick suggestions */
+    .suggestions {
+      padding: 0 20px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      border-bottom: 1px solid var(--border-card);
+    }
+
+    .suggestion-chip {
+      padding: 6px 12px;
+      border-radius: 100px;
+      border: 1px solid var(--border-card);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font-body);
+    }
+
+    .suggestion-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(200, 35, 51, 0.03);
+    }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      padding: 14px 16px;
+      border-top: 1px solid var(--border-card);
+    }
+
+    .input-wrap {
+      flex: 1;
+      position: relative;
+    }
+
+    #chatInput {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid var(--border-card);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      outline: none;
+      resize: none;
+      line-height: 1.5;
+      max-height: 120px;
+      overflow-y: auto;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #chatInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(200, 35, 51, 0.1);
+    }
+
+    #chatInput::placeholder {
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    .char-counter {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .char-counter.warn {
+      color: #F59E0B;
+    }
+
+    .char-counter.over {
+      color: var(--accent);
+    }
+
+    .send-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: scale(1.05);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Clear chat button */
+    .chat-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 0;
+    }
+
+    .chat-toolbar-title {
+      font-family: var(--font-heading);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      font-family: var(--font-body);
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    /* API key notice */
+    .api-notice {
+      background: rgba(245, 158, 11, 0.06);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    .api-notice.show {
+      display: block;
+    }
+
+    .api-notice strong {
+      color: #F59E0B;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── NAVBAR ──────────────────────────────────────────── -->
+  <header class="navbar">
+    <div class="nav-left">
+      <a href="/" class="header__logo">
+        <div class="header__logo-icon-wrap">
+          <svg class="header__logo-icon" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="8" fill="#C82333" />
+            <path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white"
+              stroke-width="2.5" stroke-linecap="round" />
+            <path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <span class="header__logo-text">Luman <span class="header__logo-highlight">AI</span></span>
+      </a>
+    </div>
+    <div class="nav-right">
+      <div class="love">
+        <input id="switch" type="checkbox">
+        <label class="love-heart" for="switch" aria-label="Toggle Dark Mode">
+          <div class="round"></div>
+        </label>
+      </div>
+      <button class="nav-btn-outline" onclick="window.location.href='/dashboard'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+        </svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn-outline" onclick="window.location.href='/scanner'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+        <span>Upload Scan</span>
+      </button>
+      <button class="nav-btn-outline active">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span>AI Chatbot</span>
+      </button>
+      <button class="nav-logout" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <!-- ── MAIN ─────────────────────────────────────────────── -->
+  <main class="chat-wrap">
+
+    <div class="chat-page-heading">
+      <h1>AI Medical Assistant</h1>
+      <p>Ask questions about your scan results or anything about the Luman AI platform</p>
+    </div>
+
+    <!-- Scan context banner -->
+    <div class="scan-context-banner" id="scanContextBanner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.35-4.35" />
+      </svg>
+      <div>
+        <div class="scan-context-title">Scan result loaded into context</div>
+        <div class="scan-context-detail" id="scanContextDetail">—</div>
+      </div>
+    </div>
+
+    <!-- API key notice -->
+    <div class="api-notice" id="apiNotice">
+      <strong>⚠ Groq API key not configured.</strong> Add your GROQ_API_KEY to enable the chatbot.
+      Get a free key at <a href="https://console.groq.com" target="_blank" style="color:#F59E0B;">console.groq.com</a>
+    </div>
+
+    <!-- Chat card -->
+    <div class="chat-card">
+      <div class="chat-toolbar">
+        <div class="chat-toolbar-title">Chat</div>
+        <button class="clear-btn" onclick="clearChat()">Clear chat</button>
+      </div>
+
+      <!-- Quick suggestions -->
+      <div class="suggestions" id="suggestionsRow"></div>
+
+      <!-- Messages -->
+      <div class="messages" id="messages">
+        <div class="msg bot">
+          <div class="bot-avatar">
+            <svg viewBox="0 0 32 32" fill="none">
+              <rect width="32" height="32" rx="8" fill="#C82333" />
+              <path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white"
+                stroke-width="2.5" stroke-linecap="round" />
+              <path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="bubble" id="welcomeBubble">Hello! I'm the Luman AI assistant. I can help you understand your scan
+            results or answer questions about the platform. What would you like to know?</div>
+        </div>
+      </div>
+
+      <!-- Input row -->
+      <div class="input-row">
+        <div class="input-wrap">
+          <textarea id="chatInput" rows="1" placeholder="Ask about your scan results..." onkeydown="handleKey(event)"
+            oninput="handleInput(this)"></textarea>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="sendChat()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    // ── CONFIG — replace with your actual Groq API key ────────
+    const GROQ_API_KEY = 'ENTER_YOUR_GROQ_KEY_HERE'; 
+    const GROQ_MODEL = 'llama-3.3-70b-versatile'; // 70B Model (Smarter, stricter limits)
+    // const GROQ_MODEL = 'llama-3.1-8b-instant';   // 8B Model (Faster, generous limits)
+    const MAX_HISTORY_MSGS = 6; // keep last 6 to save daily token budget
+
+    // ── SUPABASE CONFIG ───────────────────────────────────────
+    const SUPABASE_URL = "{{ supabase_url|e }}";
+    const SUPABASE_ANON_KEY = "{{ supabase_anon_key|e }}";
+    const isTemplateMode = SUPABASE_URL.includes("{" + "{");
+    let sb = null;
+    if (!isTemplateMode && SUPABASE_URL && SUPABASE_ANON_KEY) {
+      const { createClient } = window.supabase;
+      sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    // ── STATE ─────────────────────────────────────────────────
+    let chatHistory = [];
+    let isLoading = false;
+    let systemPrompt = '';
+    let lastScan = null;
+    let doctorInfo = null;
+
+    // ── AUTH CHECK ────────────────────────────────────────────
+    async function authCheck() {
+      if (isTemplateMode || !sb) return;
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) { window.location.href = '/auth'; return; }
+      // Fetch doctor info
+      try {
+        const { data: doctor } = await sb.from('doctors').select('*').eq('id', user.id).single();
+        doctorInfo = doctor;
+      } catch (e) { }
+    }
+
+    // ── BUILD SYSTEM PROMPT (Pseudo-RAG) ─────────────────────
+    function buildSystemPrompt() {
+      const doctorName = doctorInfo?.name || 'Doctor';
+      const hospitalName = doctorInfo?.hospital || 'your hospital';
+
+      let scanSection = 'No recent scan result available. The doctor may ask general questions about the Luman AI platform.';
+      if (lastScan) {
+        scanSection = `MOST RECENT SCAN RESULT:
+- Model Used: ${lastScan.modelName}
+- Result: ${lastScan.result}
+- Confidence: ${lastScan.confidence}%
+- Detections Found: ${lastScan.detectionCount}
+${lastScan.areaPercent != null ? `- Area Coverage: ${parseFloat(lastScan.areaPercent).toFixed(1)}%` : ''}
+- Patient: ${lastScan.patientName}
+- Processing Time: ${lastScan.processingTime}s
+
+The doctor may ask questions about this specific scan result. Answer accurately based on this data.`;
+      }
+
+      return `You are Luman AI's medical assistant chatbot helping doctors analyze medical imaging results.
+
+ABOUT LUMAN AI PLATFORM:
+- Medical AI platform with 3 models: Brain Tumor Detection (Mask R-CNN), Lung Tumor Detection (YOLOv8), Fracture Detection (YOLOv8)
+- Brain Tumor Model: ~93% accuracy, Mask R-CNN / ResNet50 architecture, trained on 10k+ brain MRI scans
+- Fracture Model: 95.28% precision, 96.16% mAP@0.5, 93.97% recall
+- Lung Tumor Model: 86.49% precision, 56.72% mAP@0.5
+- Supports MRI and X-Ray images in PNG, JPEG, DICOM formats
+- Max upload size: 5MB, one image at a time
+
+CURRENT DOCTOR:
+- Name: Dr. ${doctorName}
+- Hospital: ${hospitalName}
+
+${scanSection}
+
+INSTRUCTIONS:
+- Be professional, concise, and medically accurate
+- Always remind that AI assists but does NOT replace professional medical judgment
+- Answer questions about the scan result, what confidence scores mean, recommended next steps
+- For confidence: 80%+ = High, 50-79% = Medium, below 50% = Low
+- Our models detect presence/absence of anomalies — they do NOT classify specific tumor types
+- If asked something you don't know, say so honestly
+- Respond in English only
+- Use ### for section headings, **bold** for key terms, bullet points for lists
+- Keep responses concise and clinically focused`;
+    }
+
+    // ── SHOW SCAN CONTEXT BANNER ──────────────────────────────
+    function initScanContext() {
+      const stored = localStorage.getItem('lastScanResult');
+      if (!stored) return;
+      try {
+        lastScan = JSON.parse(stored);
+        document.getElementById('scanContextBanner').classList.add('show');
+        document.getElementById('scanContextDetail').textContent =
+          `${lastScan.modelName} • ${lastScan.result} • ${lastScan.confidence}% confidence • Patient: ${lastScan.patientName}`;
+
+        // Update welcome message
+        document.getElementById('welcomeBubble').textContent =
+          `Hello Dr. ${doctorInfo?.name || ''}! I can see your recent scan result for ${lastScan.patientName} — ${lastScan.result} with ${lastScan.confidence}% confidence. What would you like to know about this result?`;
+
+        // Scan-specific quick suggestions
+        showSuggestions([
+          `What does ${lastScan.confidence}% confidence mean?`,
+          'What are the recommended next steps?',
+          'How reliable is this AI result?',
+          'Should I be concerned about this finding?'
+        ]);
+      } catch (e) { console.warn('Could not parse scan result'); }
+    }
+
+    // ── QUICK SUGGESTIONS ─────────────────────────────────────
+    function showSuggestions(items) {
+      const row = document.getElementById('suggestionsRow');
+      row.innerHTML = items.map(s =>
+        `<button class="suggestion-chip" onclick="useSuggestion('${s.replace(/'/g, "\\'")}')">
+          ${s}
+        </button>`
+      ).join('');
+    }
+    function useSuggestion(text) {
+      document.getElementById('chatInput').value = text;
+      handleInput(document.getElementById('chatInput'));
+      sendChat();
+    }
+
+    // ── DEFAULT SUGGESTIONS (no scan) ────────────────────────
+    function showDefaultSuggestions() {
+      showSuggestions([
+        'How do I upload a scan?',
+        'Which model should I use for brain MRI?',
+        'How accurate are the AI models?',
+        'What image formats are supported?'
+      ]);
+    }
+
+    // ── INPUT HANDLING ────────────────────────────────────────
+    function handleInput(el) {
+      // Auto-resize textarea
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+      // Enable / disable send button
+      document.getElementById('sendBtn').disabled = el.value.trim().length === 0 || isLoading;
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+    }
+
+    // ── APPEND MESSAGE ────────────────────────────────────────
+    function appendMsg(role, html, returnEl = false) {
+      const box = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      if (role === 'bot') {
+        div.innerHTML = `
+          <div class="bot-avatar">
+            <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#C82333"/><path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white" stroke-width="2.5" stroke-linecap="round"/><path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div class="bubble">${html}</div>`;
+      } else {
+        div.innerHTML = `<div class="bubble">${escapeHTML(html)}</div>`;
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      if (returnEl) return div.querySelector('.bubble');
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function appendTyping() {
+      const box = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = 'msg bot typing';
+      div.id = 'typingIndicator';
+      div.innerHTML = `
+        <div class="bot-avatar">
+          <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#C82333"/><path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white" stroke-width="2.5" stroke-linecap="round"/><path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function removeTyping() {
+      const t = document.getElementById('typingIndicator');
+      if (t) t.remove();
+    }
+
+    // ── MARKDOWN RENDERER (marked.js) ─────────────────────────
+    // Configure marked: single newlines → <br>, GitHub flavoured MD
+    if (typeof marked !== 'undefined') {
+      marked.setOptions({ breaks: true, gfm: true });
+    }
+    function renderMarkdown(text) {
+      if (typeof marked !== 'undefined') {
+        return marked.parse(text);
+      }
+      // Fallback if marked.js fails to load
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+    }
+
+    // ── SEND CHAT ─────────────────────────────────────────────
+    async function sendChat() {
+      if (isLoading) return;
+      const input = document.getElementById('chatInput');
+      let text = input.value.trim();
+      if (!text) return;
+
+      input.value = ''; input.style.height = 'auto';
+      document.getElementById('sendBtn').disabled = true;
+      isLoading = true;
+
+      // Hide suggestions after first message
+      document.getElementById('suggestionsRow').style.display = 'none';
+
+      appendMsg('user', text);
+      chatHistory.push({ role: 'user', content: text });
+
+      // Check API key
+      if (!GROQ_API_KEY || GROQ_API_KEY === 'your_groq_api_key_here') {
+        document.getElementById('apiNotice').classList.add('show');
+        appendMsg('bot', renderMarkdown('**API key not configured.** Please add your Groq API key to enable the chatbot. Get a free key at [console.groq.com](https://console.groq.com).'));
+        isLoading = false;
+        document.getElementById('sendBtn').disabled = false;
+        return;
+      }
+
+      appendTyping();
+
+      try {
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + GROQ_API_KEY
+          },
+          body: JSON.stringify({
+            model: GROQ_MODEL,
+            max_tokens: 1000,
+            stream: true,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              // Keep only last N messages to save tokens
+              ...chatHistory.slice(-MAX_HISTORY_MSGS)
+            ]
+          })
+        });
+
+        if (!response.ok) {
+          const errData = await response.json();
+          throw new Error(errData.error?.message || 'Groq API error ' + response.status);
+        }
+
+        removeTyping();
+
+        // Create bubble for streaming
+        const box = document.getElementById('messages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'msg bot';
+        msgDiv.innerHTML = `
+          <div class="bot-avatar">
+            <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#C82333"/><path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white" stroke-width="2.5" stroke-linecap="round"/><path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div class="bubble" id="streamingBubble"></div>`;
+        box.appendChild(msgDiv);
+
+        // Stream tokens
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let fullText = '';
+        const bubbleEl = document.getElementById('streamingBubble');
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          const lines = chunk.split('\n');
+          for (const line of lines) {
+            if (line.startsWith('data: ') && line !== 'data: [DONE]') {
+              try {
+                const json = JSON.parse(line.slice(6));
+                const token = json.choices?.[0]?.delta?.content || '';
+                if (token) {
+                  fullText += token;
+                  bubbleEl.innerHTML = renderMarkdown(fullText);
+                  box.scrollTop = box.scrollHeight;
+                }
+              } catch (e) { }
+            }
+          }
+        }
+
+        bubbleEl.removeAttribute('id');
+        chatHistory.push({ role: 'assistant', content: fullText });
+
+      } catch (err) {
+        removeTyping();
+        appendMsg('bot', `<span style="color:var(--accent);">⚠ Error: ${escapeHTML(err.message)}</span> — Please try again.`);
+      }
+
+      isLoading = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('chatInput').focus();
+    }
+
+    // ── CLEAR CHAT ────────────────────────────────────────────
+    function clearChat() {
+      chatHistory = [];
+      const box = document.getElementById('messages');
+      box.innerHTML = `
+        <div class="msg bot">
+          <div class="bot-avatar">
+            <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#C82333"/><path d="M8 16C8 11.58 11.58 8 16 8C20.42 8 24 11.58 24 16C24 20.42 20.42 24 16 24" stroke="white" stroke-width="2.5" stroke-linecap="round"/><path d="M12 16H20M16 12V20" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div class="bubble">Chat cleared. How can I help you?</div>
+        </div>`;
+      document.getElementById('suggestionsRow').style.display = 'flex';
+    }
+
+    // ── INIT ──────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', async () => {
+      await authCheck();
+      initScanContext();
+      systemPrompt = buildSystemPrompt();
+      if (!lastScan) showDefaultSuggestions();
+
+      // Send button disabled until input
+      document.getElementById('sendBtn').disabled = true;
+    });
+  </script>
+</body>
+
+</html>
